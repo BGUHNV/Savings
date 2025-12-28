@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Money System v8</title>
+    <style>
+        :root {
+            --primary: #4f46e5;     /* Bank Blue */
+            --wallet: #d97706;      /* Wallet Orange */
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 800px;
+            display: grid;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+
+        h2 { margin-top: 0; color: var(--text); font-size: 1.25rem; border-bottom: 2px solid #f3f4f6; padding-bottom: 10px; }
+
+        /* --- DISPLAY AREAS --- */
+        .display-area {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+        }
+        
+        .bank-theme { background: #eff6ff; border-color: #dbeafe; }
+        .wallet-theme { background: #fffbeb; border-color: #fcd34d; }
+
+        .label { font-size: 0.9rem; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .value { font-size: 2.5rem; font-weight: 800; margin: 5px 0; }
+        .val-bank { color: var(--primary); }
+        .val-wallet { color: var(--wallet); }
+
+        /* --- INPUTS & BUTTONS --- */
+        .transaction-area { display: grid; gap: 10px; }
+
+        .trans-input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            box-sizing: border-box; 
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        button {
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.3 !important;
+            background-color: #e5e7eb !important;
+            color: #9ca3af !important;
+            border-color: #e5e7eb !important;
+        }
+
+        .btn-deposit { background-color: var(--success); }
+        .btn-withdraw { background-color: var(--danger); }
+        .btn-transfer-bank { background-color: var(--primary); grid-column: span 2; } 
+        .btn-transfer-wallet { background-color: var(--wallet); grid-column: span 2; }
+        .btn-set { background-color: #6b7280; font-size: 0.8rem; padding: 8px; width: 100%; margin-top: 5px;}
+        
+        /* --- NOTES SECTION --- */
+        .notes-area {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            resize: vertical;
+            box-sizing: border-box;
+            margin-bottom: 10px;
+        }
+        .btn-save-note { background-color: #4b5563; width: 100%; }
+
+        /* --- TOTAL BUYING POWER --- */
+        .total-display-box {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 20px;
+            box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.3);
+        }
+        .total-big { font-size: 2.2rem; font-weight: 800; }
+        
+        /* --- CALENDAR --- */
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 10px; }
+        .nav-btn { background: white; color: #333; border: 1px solid #ddd; padding: 5px 12px; flex-shrink: 0; }
+
+        .date-selectors { display: flex; gap: 5px; flex-grow: 1; justify-content: center; }
+        select { 
+            padding: 8px; 
+            border-radius: 6px; 
+            border: 1px solid #ddd; 
+            font-size: 1rem; 
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+        .day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 1px solid #e5e7eb; border-radius: 6px; cursor: pointer; }
+        .day.weekend { background-color: #f3f4f6; color: #d1d5db; cursor: not-allowed; }
+        .day.funded { background-color: var(--success); color: white; position: relative; font-weight: bold; border-color: var(--success); }
+        .day.funded::after { content: '+300'; position: absolute; bottom: 2px; font-size: 0.6rem; opacity: 0.9; }
+        .btn-week { width: 100%; background-color: var(--wallet); margin-bottom: 15px; }
+
+        /* --- CHECKER --- */
+        .checker-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
+        .result-status { margin-top: 15px; padding: 15px; border-radius: 8px; display: none; }
+        .btn-check { width: 100%; background-color: #111827; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        
+        <div class="card">
+            <h2>🏦 My Bank Account</h2>
+            
+            <div class="display-area bank-theme">
+                <div class="label">Bank Balance</div>
+                <div class="value val-bank" id="bankBalanceDisplay">₱0.00</div>
+            </div>
+
+            <div class="transaction-area">
+                <input type="number" id="bankInput" class="trans-input" placeholder="Amount...">
+                
+                <div class="btn-group">
+                    <button class="btn-deposit" onclick="handleBank('deposit')">➕ Deposit</button>
+                    <button class="btn-withdraw" onclick="handleBank('withdraw')">➖ Withdraw</button>
+                    <button class="btn-transfer-wallet" onclick="transferToWallet()">➡ Withdraw to Wallet (ATM)</button>
+                </div>
+                
+                <details style="margin-top: 5px; font-size: 0.9rem; color: #666;">
+                    <summary>More Options</summary>
+                    <button class="btn-set" onclick="handleBank('set')">Set Exact Balance</button>
+                </details>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>👛 My Wallet (Cash)</h2>
+            
+            <div class="display-area wallet-theme">
+                <div class="label">Cash on Hand</div>
+                <div class="value val-wallet" id="walletBalanceDisplay">₱0.00</div>
+            </div>
+
+            <div class="transaction-area">
+                <input type="number" id="walletInput" class="trans-input" placeholder="Amount...">
+                
+                <div class="btn-group">
+                    <button class="btn-deposit" style="background-color:#d97706" onclick="handleWallet('add')">➕ Add Cash</button>
+                    <button class="btn-withdraw" onclick="handleWallet('spend')">➖ Spend Cash</button>
+                    <button class="btn-transfer-bank" onclick="transferToBank()">➡ Deposit to Bank Account</button>
+                </div>
+                
+                <details style="margin-top: 5px; font-size: 0.9rem; color: #666;">
+                    <summary>More Options</summary>
+                    <button class="btn-set" onclick="handleWallet('set')">Set Exact Cash Amount</button>
+                </details>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="color: var(--success);">📅 Allowance Tracker (Auto-Add)</h2>
+            <p style="font-size: 0.85rem; color:#666; margin-bottom: 15px;">
+                Clicking a day or filling the week automatically adds <b>₱300/day</b> to your Wallet.
+            </p>
+
+            <div class="calendar-header">
+                <button id="btnPrev" class="nav-btn" onclick="changeMonth(-1)">◀</button>
+                <div class="date-selectors">
+                    <select id="monthSelect" onchange="jumpToDate()"></select>
+                    <select id="yearSelect" onchange="jumpToDate()"></select>
+                </div>
+                <button id="btnNext" class="nav-btn" onclick="changeMonth(1)">▶</button>
+            </div>
+            
+            <button class="btn-week" onclick="fillCurrentWeek()">⚡ Fill Week (+₱1,500 to Wallet)</button>
+
+            <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+
+        <div class="card">
+            <h2>💰 Total Buying Power</h2>
+            
+            <div class="total-display-box">
+                <div style="text-transform: uppercase; font-size: 0.8rem; opacity: 0.9;">Combined Total</div>
+                <div class="total-big" id="grandTotalDisplay">₱0</div>
+                <div style="font-size: 0.85rem; margin-top: 5px;" id="breakdownDisplay"></div>
+            </div>
+
+            <div class="checker-section">
+                <label style="font-weight:bold; display:block; margin-bottom:5px;">Can I afford this?</label>
+                <input type="number" id="purchaseCost" class="trans-input" placeholder="Item cost...">
+                <button class="btn-check" onclick="checkAffordability()">Check</button>
+                <div id="checkResult" class="result-status"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📝 Quick Notes</h2>
+            <p style="font-size: 0.85rem; color:#666; margin-bottom: 10px;">
+                Debts, shopping lists, or reminders.
+            </p>
+            <textarea id="userNotes" class="notes-area" placeholder="Type here..."></textarea>
+            <button class="btn-save-note" id="saveNoteBtn" onclick="saveNotes()">💾 Save Notes</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- CONFIG ---
+        const ALLOWANCE_RATE = 300;
+
+        // --- STATE ---
+        let currentDate = new Date();
+        
+        // Load Saved Data
+        let bankBalance = parseFloat(localStorage.getItem('bankBalance')) || 0;
+        let walletBalance = parseFloat(localStorage.getItem('walletBalance')) || 0;
+        let fundedDays = JSON.parse(localStorage.getItem('fundedDays')) || {};
+        let savedNotes = localStorage.getItem('userNotes') || "";
+
+        // --- INITIALIZATION ---
+        function init() {
+            populateSelectors();
+            
+            // Limit Date Range
+            if (currentDate.getFullYear() < 2025) {
+                currentDate.setFullYear(2025);
+                currentDate.setMonth(0);
+            }
+
+            // Load Notes
+            document.getElementById('userNotes').value = savedNotes;
+
+            renderCalendar();
+            updateAllTotals();
+        }
+
+        // --- NOTES LOGIC ---
+        function saveNotes() {
+            const noteText = document.getElementById('userNotes').value;
+            localStorage.setItem('userNotes', noteText);
+            
+            // Visual Feedback
+            const btn = document.getElementById('saveNoteBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = "✅ Saved!";
+            btn.style.backgroundColor = "#10b981";
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.backgroundColor = "#4b5563";
+            }, 1000);
+        }
+
+        // --- CALENDAR DROPDOWN LOGIC ---
+        function populateSelectors() {
+            const monthSelect = document.getElementById('monthSelect');
+            const yearSelect = document.getElementById('yearSelect');
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            
+            monthNames.forEach((m, index) => {
+                const opt = document.createElement('option');
+                opt.value = index;
+                opt.textContent = m;
+                monthSelect.appendChild(opt);
+            });
+
+            const startYear = 2025;
+            const endYear = 2030;
+            for (let i = startYear; i <= endYear; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = i;
+                yearSelect.appendChild(opt);
+            }
+        }
+
+        function jumpToDate() {
+            const m = parseInt(document.getElementById('monthSelect').value);
+            const y = parseInt(document.getElementById('yearSelect').value);
+            currentDate.setMonth(m);
+            currentDate.setFullYear(y);
+            renderCalendar();
+        }
+
+        // --- GLOBAL SAVE & UPDATE ---
+        function saveData() {
+            localStorage.setItem('bankBalance', bankBalance);
+            localStorage.setItem('walletBalance', walletBalance);
+            localStorage.setItem('fundedDays', JSON.stringify(fundedDays));
+            updateAllTotals();
+        }
+
+        function updateAllTotals() {
+            document.getElementById('bankBalanceDisplay').textContent = '₱' + bankBalance.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('walletBalanceDisplay').textContent = '₱' + walletBalance.toLocaleString(undefined, {minimumFractionDigits: 2});
+
+            const grandTotal = bankBalance + walletBalance;
+            document.getElementById('grandTotalDisplay').textContent = '₱' + grandTotal.toLocaleString(undefined, {minimumFractionDigits: 2});
+            document.getElementById('breakdownDisplay').textContent = 
+                `(Bank: ₱${bankBalance.toLocaleString()} + Wallet: ₱${walletBalance.toLocaleString()})`;
+
+            const res = document.getElementById('checkResult');
+            if(res.style.display === 'block') checkAffordability();
+        }
+
+        // --- BANK LOGIC ---
+        function handleBank(type) {
+            const input = document.getElementById('bankInput');
+            const amount = parseFloat(input.value);
+            if (isNaN(amount) || amount < 0) { alert("Invalid amount"); return; }
+
+            if (type === 'deposit') bankBalance += amount;
+            else if (type === 'withdraw') {
+                if(amount > bankBalance) { alert("Insufficient funds"); return; }
+                bankBalance -= amount;
+            }
+            else if (type === 'set') bankBalance = amount;
+
+            input.value = '';
+            saveData();
+        }
+
+        // --- WALLET LOGIC ---
+        function handleWallet(type) {
+            const input = document.getElementById('walletInput');
+            const amount = parseFloat(input.value);
+            if (isNaN(amount) || amount < 0) { alert("Invalid amount"); return; }
+
+            if (type === 'add') walletBalance += amount;
+            else if (type === 'spend') {
+                if(amount > walletBalance) { alert("Insufficient cash"); return; }
+                walletBalance -= amount;
+            }
+            else if (type === 'set') walletBalance = amount;
+
+            input.value = '';
+            saveData();
+        }
+
+        // --- TRANSFERS ---
+        function transferToBank() {
+            const input = document.getElementById('walletInput');
+            const amount = parseFloat(input.value);
+            if (isNaN(amount) || amount <= 0) { alert("Enter valid wallet amount"); return; }
+            if (amount > walletBalance) { alert("Not enough cash"); return; }
+
+            walletBalance -= amount;
+            bankBalance += amount;
+            alert(`Deposited ₱${amount} to Bank!`);
+            input.value = '';
+            saveData();
+        }
+
+        function transferToWallet() {
+            const input = document.getElementById('bankInput');
+            const amount = parseFloat(input.value);
+            if (isNaN(amount) || amount <= 0) { alert("Enter valid bank amount"); return; }
+            if (amount > bankBalance) { alert("Not enough bank funds"); return; }
+
+            bankBalance -= amount;
+            walletBalance += amount;
+            alert(`Withdrew ₱${amount} to Wallet!`);
+            input.value = '';
+            saveData();
+        }
+
+        // --- CHECKER ---
+        function checkAffordability() {
+            const cost = parseFloat(document.getElementById('purchaseCost').value);
+            const res = document.getElementById('checkResult');
+            const total = bankBalance + walletBalance;
+
+            if (!cost || cost <= 0) { res.style.display='none'; return; }
+            
+            res.style.display = 'block';
+            const remaining = total - cost;
+
+            if (remaining >= 0) {
+                res.style.backgroundColor = '#d1fae5';
+                res.style.color = '#065f46';
+                res.innerHTML = `✅ <b>You can afford this!</b><br>Remaining money: ₱${remaining.toLocaleString()}`;
+            } else {
+                res.style.backgroundColor = '#fee2e2';
+                res.style.color = '#991b1b';
+                res.innerHTML = `❌ <b>Too Expensive</b><br>You need ₱${Math.abs(remaining).toLocaleString()} more.`;
+            }
+        }
+
+        // --- CALENDAR RENDERING ---
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            document.getElementById('monthSelect').value = month;
+            document.getElementById('yearSelect').value = year;
+
+            const btnPrev = document.getElementById('btnPrev');
+            const btnNext = document.getElementById('btnNext');
+
+            // Limit Buttons
+            btnPrev.disabled = (year <= 2025 && month <= 0);
+            btnNext.disabled = (year >= 2030 && month >= 11);
+
+            grid.innerHTML = '';
+
+            ['S','M','T','W','T','F','S'].forEach(d => {
+                const div = document.createElement('div');
+                div.innerHTML = `<b>${d}</b>`;
+                div.style.fontSize = '0.8rem';
+                grid.appendChild(div);
+            });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement('div'));
+
+            for (let i = 1; i <= daysInMonth; i++) {
+                const div = document.createElement('div');
+                div.className = 'day';
+                div.textContent = i;
+                
+                const dayOfWeek = new Date(year, month, i).getDay();
+                const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+                
+                if (isWeekend) {
+                    div.classList.add('weekend');
+                } else {
+                    const key = `${year}-${month}-${i}`;
+                    if (fundedDays[key]) div.classList.add('funded');
+                    div.onclick = () => toggleDay(div, key);
+                }
+                grid.appendChild(div);
+            }
+        }
+
+        function toggleDay(el, key) {
+            if (fundedDays[key]) {
+                delete fundedDays[key];
+                el.classList.remove('funded');
+                walletBalance -= ALLOWANCE_RATE; 
+            } else {
+                fundedDays[key] = true;
+                el.classList.add('funded');
+                walletBalance += ALLOWANCE_RATE;
+            }
+            saveData();
+        }
+
+        function fillCurrentWeek() {
+            const today = new Date();
+            const dayNum = today.getDay(); 
+            const distToMon = dayNum === 0 ? -6 : 1 - dayNum;
+            const monday = new Date(today);
+            monday.setDate(today.getDate() + distToMon);
+
+            let addedCount = 0;
+
+            for (let i=0; i<5; i++) {
+                let d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                const k = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+                
+                if (!fundedDays[k]) {
+                    fundedDays[k] = true;
+                    addedCount++;
+                }
+            }
+            
+            if(addedCount > 0) {
+                walletBalance += (addedCount * ALLOWANCE_RATE);
+                alert(`Added ₱${(addedCount * ALLOWANCE_RATE)} to Wallet for ${addedCount} days.`);
+            } else {
+                alert("Week is already fully funded!");
+            }
+
+            if(currentDate.getMonth() !== today.getMonth()) currentDate = new Date();
+            renderCalendar();
+            saveData();
+        }
+
+        function changeMonth(delta) {
+            const testDate = new Date(currentDate);
+            testDate.setMonth(testDate.getMonth() + delta);
+            const testYear = testDate.getFullYear();
+
+            if (testYear < 2025) return;
+            if (testYear > 2030) return;
+
+            currentDate.setMonth(currentDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        init();
+    </script>
+</body>
+</html>
